@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
 import { MobileHeader } from '../../components/layout/MobileHeader';
 import { Skeleton } from '../../components/ui/SkeletonLoader';
@@ -15,6 +15,7 @@ import { Button } from '../../components/ui/Button';
 import { useAuthStore } from '../../stores/authStore';
 import { apiClient } from '../../api/client';
 import { setReturnTo } from '../../utils/returnTo';
+import { goBackOr } from '../../utils/goBack';
 import { getListingShortletTiers, formatShortletTier } from '../../utils/shortlet';
 
 /**
@@ -35,7 +36,6 @@ function cardPrice(listing: any): string {
 export function AgentProfile() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const location = useLocation();
   const { user } = useAuthStore();
   // Opened from an agent's shared link (/a/<id>) without signing in: a read-only page of their
   // listings and reviews. No calling, rating or reporting until they sign in.
@@ -115,7 +115,7 @@ export function AgentProfile() {
     }
   };
 
-  const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate(isPreview ? '/' : '/discover'));
+  const goBack = () => goBackOr(navigate, isPreview ? '/' : '/discover');
 
   const handleCall = () => {
     if (agent?.phone) {

@@ -37,6 +37,7 @@ import { BookingTimelineModal } from "../../components/common/BookingTimelineMod
 import { FullscreenImageCarousel } from "../../components/common/FullscreenImageCarousel";
 import { isVideoUrl } from "../../utils/listingMedia";
 import { setReturnTo } from "../../utils/returnTo";
+import { goBackOr } from "../../utils/goBack";
 import { ListingVideoThumb } from "../../components/common/ListingVideo";
 import { InquiryModal } from "../../components/common/InquiryModal";
 import { customAlert } from "../../stores/alertStore";
@@ -441,13 +442,7 @@ export function ListingDetail() {
           <button
             /* A11Y-FIX (QA-A11Y-002): icon-only button, announced as just "button". */
             aria-label="Go back"
-            onClick={() =>
-              isPreview
-                ? location.key !== "default" ? navigate(-1) : navigate("/")
-                : window.history.length > 1
-                  ? navigate(-1)
-                  : navigate("/discover")
-            }
+            onClick={() => goBackOr(navigate, isPreview ? "/" : "/discover")}
             className="w-10 h-10 rounded-full bg-black/30 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition-transform pointer-events-auto"
           >
             <ArrowLeft01Icon size={20} />
