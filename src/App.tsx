@@ -218,6 +218,16 @@ const PrivacySecurity = lazy(() =>
     default: module.PrivacySecurity,
   })),
 );
+const ChangePassword = lazy(() =>
+  import("./pages/settings/ChangePassword").then((module) => ({
+    default: module.ChangePassword,
+  })),
+);
+const ForgotPasswordInApp = lazy(() =>
+  import("./pages/settings/ForgotPasswordInApp").then((module) => ({
+    default: module.ForgotPasswordInApp,
+  })),
+);
 
 const TermsPrivacy = lazy(() =>
   import("./pages/settings/TermsPrivacy").then((module) => ({
@@ -404,6 +414,8 @@ export default function App() {
                 element={<NotificationSettings />}
               />
               <Route path="/settings/privacy" element={<PrivacySecurity />} />
+              <Route path="/settings/change-password" element={<ChangePassword />} />
+              <Route path="/settings/forgot-password" element={<ForgotPasswordInApp />} />
               <Route
                 path="/settings/delete-account"
                 element={<DeleteAccount />}

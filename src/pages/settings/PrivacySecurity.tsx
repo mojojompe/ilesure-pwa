@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
 import { MobileHeader } from '../../components/layout/MobileHeader';
 import { clsx } from 'clsx';
+import { ArrowRight01Icon } from '@hugeicons/react';
 
 /**
  * BUGFIX (flow audit): every control on this screen was decorative.
@@ -28,12 +29,20 @@ interface SettingRow {
   subtitle: string;
   /** Reflected in the disabled control so the intended default stays visible. */
   defaultOn?: boolean;
+  /** A working screen: the row opens it (chevron) instead of showing "Coming soon". */
+  to?: string;
+  danger?: boolean;
 }
 
 const PRIVACY_OPTIONS: SettingRow[] = [
   { id: 'profile', title: 'Profile Visibility', subtitle: 'Who can see your profile' },
   { id: 'location', title: 'Location Services', subtitle: 'Allow app to access your location', defaultOn: true },
   { id: 'analytics', title: 'Analytics', subtitle: 'Help improve iléSure with usage data', defaultOn: true },
+];
+
+const PASSWORD_OPTIONS: SettingRow[] = [
+  { id: 'change-password', title: 'Change Password', subtitle: 'Update it using your current password', to: '/settings/change-password' },
+  { id: 'forgot-password', title: 'Forgot Password', subtitle: 'Reset it with a code sent to your email', to: '/settings/forgot-password' },
 ];
 
 const SECURITY_OPTIONS: SettingRow[] = [
@@ -43,7 +52,7 @@ const SECURITY_OPTIONS: SettingRow[] = [
 
 const DATA_OPTIONS: SettingRow[] = [
   { id: 'export', title: 'Download My Data', subtitle: 'Get a copy of your account data' },
-  { id: 'delete', title: 'Delete Account', subtitle: 'Permanently delete your account and data' },
+  { id: 'delete', title: 'Delete Account', subtitle: 'Permanently delete your account and data', to: '/settings/delete-account', danger: true },
 ];
 
 function ComingSoon() {
@@ -75,30 +84,40 @@ function SettingsGroup({ rows, withToggle }: { rows: SettingRow[]; withToggle: b
   return (
     <div className="bg-surface rounded-2xl border border-border overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.04)] mb-6">
       {rows.map((item, idx) => {
-        const isDelete = item.id === 'delete';
-
-        return (
-          <div
-            key={item.id}
-            onClick={isDelete ? () => navigate('/settings/delete-account') : undefined}
-            className={clsx(
-              'flex justify-between items-center px-4 py-4',
-              idx < rows.length - 1 && 'border-b border-borderLight',
-              isDelete && 'cursor-pointer hover:bg-surfaceLight'
-            )}
-          >
+        const live = !!item.to;
+        const className = clsx(
+          'w-full text-left flex justify-between items-center px-4 py-4',
+          idx < rows.length - 1 && 'border-b border-borderLight',
+          live && 'cursor-pointer hover:bg-surfaceLight active:bg-surfaceLight'
+        );
+        const body = (
+          <>
             <div className="flex-1 mr-4">
               <h4 className={clsx(
                 "text-[15px] font-semibold mb-0.5",
-                isDelete ? "text-error" : "text-textPrimary"
+                item.danger ? "text-error" : "text-textPrimary"
               )}>{item.title}</h4>
               <p className="text-sm text-textSecondary leading-snug">{item.subtitle}</p>
             </div>
             <div className="flex items-center gap-2">
-              {!isDelete && <ComingSoon />}
-              {withToggle && !isDelete && <InertToggle on={item.defaultOn} />}
+              {live ? (
+                <ArrowRight01Icon size={18} className="text-textTertiary" />
+              ) : (
+                <>
+                  <ComingSoon />
+                  {withToggle && <InertToggle on={item.defaultOn} />}
+                </>
+              )}
             </div>
-          </div>
+          </>
+        );
+
+        return live ? (
+          <button key={item.id} type="button" onClick={() => navigate(item.to!)} className={className}>
+            {body}
+          </button>
+        ) : (
+          <div key={item.id} className={className}>{body}</div>
         );
       })}
     </div>
@@ -126,6 +145,7 @@ export function PrivacySecurity() {
           <h3 className="text-xs font-bold tracking-wide text-textTertiary mb-2 mt-4 uppercase">
             SECURITY
           </h3>
+          <SettingsGroup rows={PASSWORD_OPTIONS} withToggle={false} />
           <SettingsGroup rows={SECURITY_OPTIONS} withToggle />
 
           <h3 className="text-xs font-bold tracking-wide text-textTertiary mb-2 mt-4 uppercase">

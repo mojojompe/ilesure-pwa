@@ -40,6 +40,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const isSharedListing =
       path.startsWith('/listing/') || path.startsWith('/l/') ||
       path.startsWith('/agent/') || path.startsWith('/a/');
+    // After a password change or reset (see utils/signOutToLogin): clear this device's
+    // session only once /login is on screen. Clearing it on the settings page instead lets
+    // ProtectedRoute see a signed-out user first and send them to /auth/choice.
+    if (path === '/login' && (location.state as any)?.signOut) {
+      // Drop the flag straight away: it stays on this history entry otherwise, and would sign
+      // them out again the moment they sign back in on this same page.
+      navigate('/login', { replace: true, state: null });
+      if (isAuthenticated) clearAuth();
+      return;
+    }
     if (!isLoading) {
       if (!isAuthenticated && isSharedListing) return;
       if (!isAuthenticated && !isPublicRoute) {

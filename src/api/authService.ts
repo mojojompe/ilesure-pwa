@@ -135,6 +135,15 @@ export const authService = {
     await apiClient.post('/auth/logout');
   },
 
+  /**
+   * Change the password of the signed-in user. The server checks the current password and,
+   * on success, signs the account out everywhere (every session must sign in again).
+   */
+  async changePassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message?: string }> {
+    const response = await apiClient.put<{ success: boolean; message?: string }>('/users/password', { currentPassword, newPassword });
+    return response.data;
+  },
+
   async forgotPassword(email: string): Promise<ForgotPasswordResponse> {
     const response = await apiClient.post<ForgotPasswordResponse>('/auth/forgot-password', { email, client: 'pwa' });
     return response.data;
