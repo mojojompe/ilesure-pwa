@@ -36,6 +36,7 @@ import { AgentReportModal } from "../../components/common/AgentReportModal";
 import { BookingTimelineModal } from "../../components/common/BookingTimelineModal";
 import { FullscreenImageCarousel } from "../../components/common/FullscreenImageCarousel";
 import { isVideoUrl } from "../../utils/listingMedia";
+import { setReturnTo } from "../../utils/returnTo";
 import { ListingVideoThumb } from "../../components/common/ListingVideo";
 import { InquiryModal } from "../../components/common/InquiryModal";
 import { customAlert } from "../../stores/alertStore";
@@ -1167,7 +1168,7 @@ export function ListingDetail() {
                 </motion.div>
               )}
 
-              <div className="mt-8 mb-[100px] p-4 bg-[#FFFBEB] border border-[#FEF3C7] rounded-xl">
+              <div className={`mt-8 ${isPreview ? 'mb-[150px]' : 'mb-[100px]'} p-4 bg-[#FFFBEB] border border-[#FEF3C7] rounded-xl`}>
                 <p className="text-xs text-[#92400E] leading-relaxed">
                   ileSure does not own this property. Always verify and inspect
                   before making any payments. Report any suspicious activity.
@@ -1177,15 +1178,43 @@ export function ListingDetail() {
           </div>
         </div>
 
+        {/* Signed-out preview: invite them to sign in or sign up, then bring them back here. */}
+        {isPreview && (
+        <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-borderLight z-30 pb-safe-bottom">
+          <p className="text-xs text-textSecondary text-center mb-3">
+            Sign in or create an account to book, chat with the agent or save this place.
+          </p>
+          <div className="flex gap-3">
+            <Button
+              fullWidth
+              variant="outline"
+              onClick={() => { setReturnTo(`/listing/${id}`); navigate('/login'); }}
+            >
+              Sign in
+            </Button>
+            <Button
+              fullWidth
+              onClick={() => { setReturnTo(`/listing/${id}`); navigate('/auth/role'); }}
+              className="bg-[#3E1F0A] text-[#FFF8E1] hover:bg-[#3E1F0A]/90"
+            >
+              Sign up
+            </Button>
+          </div>
+        </div>
+        )}
+
+        {/* Bottom CTA. Not in the signed-out preview: a shared link is for looking, not booking. */}
+        {!isPreview && (
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-borderLight z-30 pb-safe-bottom">
           <Button
             fullWidth
             onClick={handleBottomCTA}
             className="bg-[#3E1F0A] text-[#FFF8E1] hover:bg-[#3E1F0A]/90"
           >
-            {isPreview ? "Book Apartment" : cta.title}
+            {cta.title}
           </Button>
         </div>
+        )}
       </div>
 
       {/* Modals */}

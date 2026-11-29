@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { customAlert } from '../stores/alertStore';
+import { takeReturnTo } from '../utils/returnTo';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -49,7 +50,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // the UI but cannot grant access to protected data.
         // Only allow student and individual to access PWA routes
         if (user.role === 'student' || user.role === 'individual') {
-          navigate('/discover', { replace: true });
+          // Back to the shared listing they tapped Sign in / Sign up on, if any.
+          navigate(takeReturnTo() || '/discover', { replace: true });
         } else {
           // If a company/agent logged in on the PWA somehow, boot them out
           logout();
