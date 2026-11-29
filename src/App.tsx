@@ -261,7 +261,7 @@ import { CallOverlay } from "./components/call/CallOverlay";
 import { socketService } from "./api/socketService";
 import { useAuthStore } from "./stores/authStore";
 import { authService } from "./api/authService";
-import { registerPushNotifications } from "./utils/pushNotification";
+import { pushNotificationService } from "./api/pushNotificationService";
 
 const NotFound = () => <div className="p-4 text-center">404 - Not Found</div>;
 
@@ -313,14 +313,18 @@ export default function App() {
     };
   }, [isAuthenticated]);
 
-  // Register push notifications when authenticated or when app is installed
+  // Keep this device's push subscription in sync with the server once the user has allowed
+  // notifications (the banner and Notification Settings ask). Never prompt from here: asking
+  // with no tap from the user is blocked or auto-denied by browsers, and burns the one ask.
   useEffect(() => {
     if (!isAuthenticated) return;
-    registerPushNotifications().catch(() => {});
-
-    const onAppInstalled = () => {
-      registerPushNotifications().catch(() => {});
+    const syncPush = () => {
+      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+      pushNotificationService.subscribeUserToPush().catch(() => {});
     };
+    syncPush();
+
+    const onAppInstalled = () => syncPush();
     window.addEventListener("appinstalled", onAppInstalled);
     return () => window.removeEventListener("appinstalled", onAppInstalled);
   }, [isAuthenticated]);
@@ -328,7 +332,8 @@ export default function App() {
   // Send a constant ping to the backend to keep the Render free plan active
   useEffect(() => {
     const pingBackend = () => {
-      fetch("https://api.ilesure.com/api/v1/health").catch(() => {});
+      // /health sits at the API root, not under /api/v1 (that path was a 404 on every ping).
+      fetch("https://api.ilesure.com/health", { mode: "no-cors" }).catch(() => {});
     };
     pingBackend();
     const interval = setInterval(pingBackend, 5 * 60 * 1000);

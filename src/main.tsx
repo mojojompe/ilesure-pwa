@@ -6,6 +6,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
 import { AuthProvider } from './api/authContext';
 import './index.css';
+import { installStaleBuildRecovery } from './utils/staleBuild';
+
+installStaleBuildRecovery();
 
 const queryClient = new QueryClient({
   defaultOptions: {
