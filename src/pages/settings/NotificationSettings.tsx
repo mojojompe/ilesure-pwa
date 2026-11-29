@@ -5,7 +5,7 @@ import { MobileHeader } from '../../components/layout/MobileHeader';
 import { clsx } from 'clsx';
 import notificationService from '../../api/notificationService';
 import { customAlert } from '../../stores/alertStore';
-import { getApiErrorMessage } from '../../api/client';
+import { getApiErrorMessage, apiClient } from '../../api/client';
 
 import { pushNotificationService } from '../../api/pushNotificationService';
 
@@ -186,6 +186,24 @@ export function NotificationSettings() {
               </div>
             ))}
           </div>
+
+          {settings.push && (
+            <div className="mt-4">
+              <button
+                onClick={async () => {
+                  try {
+                    const res = await apiClient.post<{ success: boolean; message: string }>('/notifications/test-push');
+                    customAlert(res.data?.message || 'Test push sent!', 'Test Notification', 'success');
+                  } catch (err: any) {
+                    customAlert(getApiErrorMessage(err, 'Failed to trigger test push'), 'Test Failed', 'error');
+                  }
+                }}
+                className="w-full py-3 px-4 rounded-xl bg-surface border border-border text-sm font-bold text-textPrimary hover:bg-surfaceLight active:scale-98 transition-all flex items-center justify-center gap-2 shadow-xs"
+              >
+                <span>🔔 Send Test Notification</span>
+              </button>
+            </div>
+          )}
 
           <button 
             onClick={handleReset}

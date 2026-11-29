@@ -41,19 +41,19 @@ self.addEventListener('notificationclick', function (event) {
     const type = String(data.type);
     if (type.startsWith('booking_') || type === 'booking') {
       const bId = data.bookingId || data.data?.bookingId;
-      targetPath = bId ? `/booking/${bId}` : '/bookings';
+      targetPath = bId ? `/booking/${bId}` : '/my-apartments';
     } else if (type.startsWith('listing_') || type === 'listing') {
       const lId = data.listingId || data.data?.listingId;
-      targetPath = lId ? `/listing/${lId}` : '/explore';
+      targetPath = lId ? `/listing/${lId}` : '/discover';
     } else if (type.startsWith('match_') || type === 'match') {
-      targetPath = '/matches';
+      targetPath = '/roommates';
     } else if (type === 'message' || type === 'match_message' || type === 'chat') {
       const cId = data.chatId || data.data?.chatId;
-      targetPath = cId ? `/chat/${cId}` : '/messages';
+      targetPath = cId ? `/chat/${cId}` : '/chats';
     } else if (type.startsWith('account_') || type.startsWith('kyc_') || type === 'verification') {
-      targetPath = '/settings/verification';
+      targetPath = '/booking/kyc';
     } else if (type === 'rent_reminder') {
-      targetPath = '/bookings';
+      targetPath = '/my-apartments';
     }
   }
 

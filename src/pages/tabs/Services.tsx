@@ -50,8 +50,9 @@ import React, { useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { AppShell } from "../../components/layout/AppShell";
 import { ServiceComingSoonModal } from "../../components/services/ServiceComingSoonModal";
+import { ServicesBanner } from "../../components/common/ServicesBanner";
 import { SERVICE_CATEGORIES } from "../../data/serviceCategories";
-import { Search01Icon, FilterIcon, Wrench01Icon } from "@hugeicons/react";
+import { Search01Icon, FilterIcon } from "@hugeicons/react";
 
 export default function Services() {
   const [comingSoonOpen, setComingSoonOpen] = useState(false);
@@ -109,34 +110,14 @@ export default function Services() {
           </button>
         </motion.div>
 
-        {/* ── Services Hero Banner ─────────────────────────── */}
+        {/* ── Services Hero Banner (same layout as Header, illustration at Left) ── */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1, duration: 0.3 }}
-          className="px-5 mb-6"
+          className="mb-6"
         >
-          <div
-            onClick={openComingSoon}
-            className="w-full h-[140px] rounded-[24px] bg-gradient-to-br from-[#3E1F0A] to-[#5C2D10] relative overflow-hidden flex flex-row items-center px-5 shadow-clay cursor-pointer active:scale-[0.98] transition-transform"
-          >
-            {/* Services icon on the LEFT */}
-            <div className="w-[120px] h-[120px] shrink-0 flex items-center justify-center mr-4">
-              <Wrench01Icon size={72} className="text-[#E8DCC4]" />
-            </div>
-            {/* Text on the RIGHT */}
-            <div className="flex-1">
-              <span className="bg-[#E1AD01] text-[#3E1F0A] text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full mb-2 inline-block">
-                Coming Soon
-              </span>
-              <h2 className="text-[#E8DCC4] text-[18px] font-black tracking-tight leading-snug">
-                Trusted Artisans &amp; Home Services
-              </h2>
-              <p className="text-[#C4A88A] text-[11px] mt-0.5">
-                Vetted professionals at your doorstep
-              </p>
-            </div>
-          </div>
+          <ServicesBanner onClick={openComingSoon} className="px-0" />
         </motion.div>
 
         {/* ── Category Cards ───────────────────────────────── */}
@@ -159,11 +140,12 @@ export default function Services() {
                   onClick={openComingSoon}
                   className="flex flex-col items-center gap-2 outline-none group shrink-0"
                 >
-                  <div className="w-[114px] h-[96px] rounded-[22px] flex items-center justify-center p-2 bg-[#F5F1EB] shadow-[0_10px_24px_-4px_rgba(62,31,10,0.12),0_4px_10px_-2px_rgba(62,31,10,0.06)] hover:shadow-[0_14px_30px_-4px_rgba(62,31,10,0.16)] hover:-translate-y-0.5 active:scale-95 transition-all duration-300 relative overflow-hidden grayscale opacity-80">
-                    <cat.icon
-                      size={54}
-                      aria-hidden="true"
-                      className="text-[#6B4F3A]"
+                  <div className="w-[114px] h-[96px] rounded-[22px] flex items-center justify-center p-2 bg-[#F5F1EB] shadow-[0_10px_24px_-4px_rgba(62,31,10,0.12),0_4px_10px_-2px_rgba(62,31,10,0.06)] hover:shadow-[0_14px_30px_-4px_rgba(62,31,10,0.16)] hover:-translate-y-0.5 active:scale-95 transition-all duration-300 relative overflow-hidden grayscale opacity-85">
+                    <img
+                      src={cat.illustration}
+                      alt={cat.label}
+                      className="w-[84px] h-[84px] object-contain select-none pointer-events-none drop-shadow-xs"
+                      loading="lazy"
                     />
                     <div className="absolute inset-0 bg-[#3E1F0A]/15 flex items-end justify-center pb-1.5">
                       <span className="bg-[#3E1F0A] text-[#FAF1CC] text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full">
@@ -197,10 +179,10 @@ export default function Services() {
               {/* Category Header */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <cat.icon
-                    size={22}
-                    aria-hidden="true"
-                    className="text-[#6B4F3A] opacity-60"
+                  <img
+                    src={cat.illustration}
+                    alt=""
+                    className="w-6 h-6 object-contain"
                   />
                   <h3 className="text-base font-extrabold text-[#3E1F0A]">
                     {cat.label}
@@ -219,8 +201,12 @@ export default function Services() {
                 onClick={openComingSoon}
                 className="w-full bg-[#FFFDF7] border border-[#E7DCD4] rounded-2xl p-5 flex flex-col items-center text-center shadow-xs active:scale-[0.98] transition-transform"
               >
-                <div className="w-12 h-12 rounded-xl bg-[#FFF8E7] flex items-center justify-center mb-2 border border-[#E1AD01]/20">
-                  <cat.icon size={24} className="text-[#E1AD01]" />
+                <div className="w-14 h-14 rounded-2xl bg-[#FFF8E7] flex items-center justify-center mb-2.5 p-2 border border-[#E1AD01]/20">
+                  <img
+                    src={cat.illustration}
+                    alt={cat.label}
+                    className="w-full h-full object-contain drop-shadow-xs"
+                  />
                 </div>
                 <p className="text-xs font-bold text-[#3E1F0A] mb-0.5">
                   {cat.label} · {cat.examplePriceLabel}

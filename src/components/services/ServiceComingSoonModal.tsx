@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Cancel01Icon, Wrench01Icon } from '@hugeicons/react';
+import { Cancel01Icon } from '@hugeicons/react';
 
 interface ServiceComingSoonModalProps {
   isOpen: boolean;
@@ -41,9 +41,13 @@ export function ServiceComingSoonModal({ isOpen, onClose }: ServiceComingSoonMod
             {/* Drag handle */}
             <div className="w-10 h-1 rounded-full bg-[#E7DCD4] mb-6" />
 
-            {/* Icon badge */}
-            <div className="w-20 h-20 rounded-[24px] bg-[#FFF8E7] border-2 border-[#E1AD01]/30 flex items-center justify-center mb-5 shadow-[0_8px_24px_rgba(225,173,1,0.15)]">
-              <Wrench01Icon size={36} className="text-[#E1AD01]" />
+            {/* Corporate Memphis Vector Illustration */}
+            <div className="w-24 h-24 rounded-[24px] bg-[#FFF8E7] border-2 border-[#E1AD01]/30 flex items-center justify-center mb-5 p-2 shadow-[0_8px_24px_rgba(225,173,1,0.15)] overflow-hidden">
+              <img
+                src="/images/categories/category_services.png"
+                alt="Home Services"
+                className="w-full h-full object-contain drop-shadow-sm select-none pointer-events-none"
+              />
             </div>
 
             {/* Coming Soon pill */}

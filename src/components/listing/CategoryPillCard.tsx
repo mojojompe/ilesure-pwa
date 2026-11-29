@@ -69,7 +69,7 @@ export const CATEGORIES: CategoryItem[] = [
   {
     id: "services",
     label: "Services",
-    icon: Wrench01Icon,
+    image: "/images/categories/category_services.png",
     palette: {
       bg: "#F5F1EB",
       border: "#D8C6B6",
