@@ -218,6 +218,11 @@ const PrivacySecurity = lazy(() =>
     default: module.PrivacySecurity,
   })),
 );
+const FinishSetup = lazy(() =>
+  import("./pages/auth/FinishSetup").then((module) => ({
+    default: module.FinishSetup,
+  })),
+);
 const ChangePassword = lazy(() =>
   import("./pages/settings/ChangePassword").then((module) => ({
     default: module.ChangePassword,
@@ -419,6 +424,7 @@ export default function App() {
                 element={<NotificationSettings />}
               />
               <Route path="/settings/privacy" element={<PrivacySecurity />} />
+              <Route path="/finish-setup" element={<FinishSetup />} />
               <Route path="/settings/change-password" element={<ChangePassword />} />
               <Route path="/settings/forgot-password" element={<ForgotPasswordInApp />} />
               <Route

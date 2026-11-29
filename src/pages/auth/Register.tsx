@@ -6,6 +6,7 @@ import { GoogleAuthButton, GOOGLE_SIGN_IN_ENABLED } from '../../components/ui/Go
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { PasswordStrengthMeter } from '../../components/ui/PasswordStrengthMeter';
+import { SETUP_PREFILL_KEY } from './FinishSetup';
 import { useAuthStore } from '../../stores/authStore';
 import { PENDING_EMAIL_KEY } from './OTP';
 import { authService } from '../../api/authService';
@@ -67,6 +68,8 @@ export function Register() {
       try {
         const response = await authService.directGoogleSignIn(code, initialRole);
         if (response.success && response.user) {
+          // Prefill Finish setting up with what they already picked on these screens.
+          try { sessionStorage.setItem(SETUP_PREFILL_KEY, JSON.stringify({ role: initialRole, school })); } catch { /* fine */ }
           const userWithMeta = { ...response.user, createdAt: new Date().toISOString() } as any;
           setUser(userWithMeta);
           if (response.accessToken && response.refreshToken) {

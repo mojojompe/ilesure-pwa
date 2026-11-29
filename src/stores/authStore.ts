@@ -18,6 +18,9 @@ export interface User {
   ninVerified?: boolean;
   bvnVerified?: boolean;
   selectedSchool?: string;
+  university?: string;
+  /** Google sign-up still to finish (role, school, phone, terms): see pages/auth/FinishSetup. */
+  needsProfileSetup?: boolean;
   hasCompletedCompatibilityForm?: boolean;
   hasSignedListingAgreement?: boolean;
   listingAgreementSignedAt?: string | null;

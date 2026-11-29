@@ -38,5 +38,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
     return <Navigate to="/auth/choice" replace />;
   }
 
+  // 3. A Google sign-up that has not given role, school, phone and terms yet finishes that
+  //    first. Every protected screen sends them there until it is done.
+  if (user.needsProfileSetup && location.pathname !== '/finish-setup') {
+    return <Navigate to="/finish-setup" replace />;
+  }
+
   return children ? <>{children}</> : <Outlet />;
 };

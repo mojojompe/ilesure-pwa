@@ -144,6 +144,12 @@ export const authService = {
     return response.data;
   },
 
+  /** One-time details after Google sign-up (role, school, phone, terms). */
+  async completeProfile(body: { role: 'student' | 'individual'; university?: string; phone: string; acceptedTerms: boolean }): Promise<{ success: boolean; data: { needsProfileSetup: boolean; role: 'student' | 'individual'; university?: string; phone: string } }> {
+    const response = await apiClient.post('/users/complete-profile', body);
+    return response.data as any;
+  },
+
   async forgotPassword(email: string): Promise<ForgotPasswordResponse> {
     const response = await apiClient.post<ForgotPasswordResponse>('/auth/forgot-password', { email, client: 'pwa' });
     return response.data;
