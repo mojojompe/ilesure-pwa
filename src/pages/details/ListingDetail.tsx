@@ -443,7 +443,7 @@ export function ListingDetail() {
             aria-label="Go back"
             onClick={() =>
               isPreview
-                ? navigate("/")
+                ? location.key !== "default" ? navigate(-1) : navigate("/")
                 : window.history.length > 1
                   ? navigate(-1)
                   : navigate("/discover")

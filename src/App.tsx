@@ -260,6 +260,11 @@ function SharedListingRedirect() {
   return <Navigate to={`/listing/${id}`} replace />;
 }
 
+function SharedAgentRedirect() {
+  const { id } = useParams<{ id: string }>();
+  return <Navigate to={`/agent/${id}`} replace />;
+}
+
 export default function App() {
   useEffect(() => {
     // Refresh the cached user from the server on launch so profile edits made elsewhere
@@ -351,6 +356,9 @@ export default function App() {
             {/* Shared links are /l/:id. In production the host proxies them to the API's
               link-preview page first; this catches them anywhere that does not (dev). */}
             <Route path="/l/:id" element={<SharedListingRedirect />} />
+            {/* An agent's own link to all their listings, /a/:id, works the same way. Public. */}
+            <Route path="/a/:id" element={<SharedAgentRedirect />} />
+            <Route path="/agent/:id" element={<AgentProfile />} />
 
             {/* Protected Routes - Only for Students and Individuals on PWA */}
             <Route
@@ -367,7 +375,6 @@ export default function App() {
               <Route path="/profile" element={<Profile />} />
 
               {/* Details & Modals */}
-              <Route path="/agent/:id" element={<AgentProfile />} />
               <Route path="/match/:id" element={<MatchProfile />} />
               <Route path="/roommate-profile" element={<RoommateProfile />} />
               <Route path="/lifestyle-survey" element={<LifestyleSurvey />} />

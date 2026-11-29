@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
 import { MobileHeader } from '../../components/layout/MobileHeader';
 import { Skeleton } from '../../components/ui/SkeletonLoader';
-import { CheckmarkBadge01Icon, CallIcon, StarIcon, Alert02Icon } from '@hugeicons/react';
+import { CheckmarkBadge01Icon, CallIcon, StarIcon, Alert02Icon, Share01Icon } from '@hugeicons/react';
 import { listingService, Listing } from '../../api/listingService';
 import { userService } from '../../api/userService';
 import { customAlert } from '../../stores/alertStore';
@@ -11,10 +11,19 @@ import { ERROR_CODE, getApiError } from '../../api/client';
 import { AgentReportModal } from '../../components/common/AgentReportModal';
 import { AddRatingModal } from '../../components/common/AddRatingModal';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { Button } from '../../components/ui/Button';
+import { useAuthStore } from '../../stores/authStore';
+import { apiClient } from '../../api/client';
+import { setReturnTo } from '../../utils/returnTo';
 
 export function AgentProfile() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuthStore();
+  // Opened from an agent's shared link (/a/<id>) without signing in: a read-only page of their
+  // listings and reviews. No calling, rating or reporting until they sign in.
+  const isPreview = !user;
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -32,16 +41,32 @@ export function AgentProfile() {
         
         const [listingsRes, userRes, reviewsRes] = await Promise.all([
           listingService.getListings({ agentId: id }).catch(() => ({ listings: [] })),
-          userService.getUserById(id).catch(() => ({ success: false, data: null })),
+          // /users/:id needs a session; the public /agents/:id gives a stranger the basics
+          // (no phone or email).
+          isPreview
+            ? apiClient.get<any>(`/agents/${id}`).then((r: any) => r.data as { success: boolean; data: any }).catch(() => ({ success: false, data: null }))
+            : userService.getUserById(id).catch(() => ({ success: false, data: null })),
           userService.getAgentReviews(id).catch(() => ({ success: false, data: { reviews: [] } }))
         ]);
-        
+
         setListings(listingsRes.listings || []);
-        
+
         if (userRes.success && userRes.data) {
-          setAgent(userRes.data);
+          const loaded: any[] = reviewsRes?.data?.reviews || [];
+          setAgent(
+            isPreview
+              ? {
+                  ...userRes.data,
+                  verified: userRes.data.verificationStatus === 'verified',
+                  totalReviews: reviewsRes?.data?.pagination?.total ?? loaded.length,
+                  averageRating: loaded.length
+                    ? loaded.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / loaded.length
+                    : 0,
+                }
+              : userRes.data
+          );
         }
-        
+                
         if (reviewsRes.success && reviewsRes.data?.reviews) {
           setReviews(reviewsRes.data.reviews);
         }
@@ -52,7 +77,29 @@ export function AgentProfile() {
       }
     };
     fetchAgentData();
-  }, [id]);
+  }, [id, isPreview]);
+
+  /** Share this agent's page: one link to all their listings, with a preview card in chat apps. */
+  const handleShare = async () => {
+    const url = `${window.location.origin}/a/${id}`;
+    const name = agent?.fullName || agent?.name || 'this agent';
+    try {
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title: `${name} on iléSure`, text: `See ${name}'s listings on iléSure`, url });
+          return;
+        } catch (err: any) {
+          if (err?.name === 'AbortError') return;
+        }
+      }
+      await navigator.clipboard.writeText(url);
+      customAlert('Link copied. Paste it anywhere to share these listings.', 'Link copied', 'success');
+    } catch {
+      customAlert(`Copy this link to share: ${url}`, 'Share', 'info');
+    }
+  };
+
+  const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate(isPreview ? '/' : '/discover'));
 
   const handleCall = () => {
     if (agent?.phone) {
@@ -65,7 +112,7 @@ export function AgentProfile() {
   if (loading || !agent) {
     return (
       <AppShell hideTabBar>
-        <MobileHeader title="Loading..." onBack={() => navigate(-1)} />
+        <MobileHeader title="Loading..." onBack={goBack} />
         <div className="p-4 space-y-4">
           <Skeleton height={200} className="w-full" />
           <Skeleton height={24} className="w-3/4 mx-auto" />
@@ -92,11 +139,19 @@ export function AgentProfile() {
 
         {/* Floating Back Button */}
         <div className="absolute top-0 left-0 right-0 z-20 p-4 pt-6 flex justify-between items-center pointer-events-none">
-          <button 
-            onClick={() => navigate(-1)} 
+          <button
+            onClick={goBack}
+            aria-label="Go back"
             className="w-10 h-10 rounded-full bg-black/30 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition-transform pointer-events-auto"
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <button
+            onClick={handleShare}
+            aria-label="Share this agent's listings"
+            className="w-10 h-10 rounded-full bg-black/30 backdrop-blur-md flex items-center justify-center text-white active:scale-95 transition-transform pointer-events-auto"
+          >
+            <Share01Icon size={20} />
           </button>
         </div>
 
@@ -143,16 +198,19 @@ export function AgentProfile() {
                   <span className="text-xs text-textSecondary">Active Listings</span>
                 </div>
                 
-                <button 
+                {!isPreview && (
+                <button
                   onClick={handleCall}
                   className="flex-1 bg-primary rounded-xl flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(107,79,58,0.25)] active:scale-95 transition-transform"
                 >
                   <CallIcon size={20} className="text-white" variant="solid" />
                   <span className="text-sm font-bold text-white">Call Now</span>
                 </button>
+                )}
               </div>
 
               {/* Actions */}
+              {!isPreview && (
               <div className="flex w-full gap-4 mb-6">
                 <button 
                   onClick={() => setShowRatingModal(true)}
@@ -169,6 +227,7 @@ export function AgentProfile() {
                   <span className="text-sm font-bold text-error">Report Agent</span>
                 </button>
               </div>
+              )}
 
               <div className="w-full h-px bg-borderLight mb-6" />
 
@@ -226,7 +285,7 @@ export function AgentProfile() {
               <div className="w-full h-px bg-borderLight mb-6" />
 
               {/* Reviews */}
-              <div className="w-full pb-8">
+              <div className={`w-full ${isPreview ? 'pb-36' : 'pb-8'}`}>
                 <h3 className="text-lg font-bold text-textPrimary mb-4">Reviews</h3>
                 
                 {reviews.length === 0 ? (
@@ -262,6 +321,31 @@ export function AgentProfile() {
           </div>
         </div>
       </div>
+
+      {/* Signed-out visitor: invite them to sign in or sign up, then bring them back here. */}
+      {isPreview && (
+        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto p-4 bg-white border-t border-borderLight z-30 pb-safe-bottom">
+          <p className="text-xs text-textSecondary text-center mb-3">
+            Sign in or create an account to call, book or chat with {agent.fullName?.split(' ')[0] || 'this agent'}.
+          </p>
+          <div className="flex gap-3">
+            <Button
+              fullWidth
+              variant="outline"
+              onClick={() => { setReturnTo(`/agent/${id}`); navigate('/login'); }}
+            >
+              Sign in
+            </Button>
+            <Button
+              fullWidth
+              onClick={() => { setReturnTo(`/agent/${id}`); navigate('/auth/role'); }}
+              className="bg-[#3E1F0A] text-[#FFF8E1] hover:bg-[#3E1F0A]/90"
+            >
+              Sign up
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Modals */}
       <AgentReportModal

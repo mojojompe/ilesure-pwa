@@ -37,7 +37,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       path.startsWith('/auth');
     // Shared listing links open for signed-out visitors as a read-only preview. Not part of
     // isPublicRoute: a signed-in renter on these pages must stay on them, not go to /discover.
-    const isSharedListing = path.startsWith('/listing/') || path.startsWith('/l/');
+    const isSharedListing =
+      path.startsWith('/listing/') || path.startsWith('/l/') ||
+      path.startsWith('/agent/') || path.startsWith('/a/');
     if (!isLoading) {
       if (!isAuthenticated && isSharedListing) return;
       if (!isAuthenticated && !isPublicRoute) {
