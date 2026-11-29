@@ -15,6 +15,22 @@ import { Button } from '../../components/ui/Button';
 import { useAuthStore } from '../../stores/authStore';
 import { apiClient } from '../../api/client';
 import { setReturnTo } from '../../utils/returnTo';
+import { getListingShortletTiers, formatShortletTier } from '../../utils/shortlet';
+
+/**
+ * One short price for a small listing tile. Shortlets have no yearly rent, so reading only
+ * rentAnnual left their tiles blank; show their cheapest rate instead.
+ */
+function cardPrice(listing: any): string {
+  if (listing.propertyType?.toLowerCase() === 'shortlet') {
+    const tiers = getListingShortletTiers(listing);
+    if (!tiers.length) return '';
+    const cheapest = tiers.reduce((a, b) => (b.price < a.price ? b : a));
+    return `${tiers.length > 1 ? 'from ' : ''}${formatShortletTier(cheapest)}`;
+  }
+  const annual = Number(listing.rentAnnual || listing.price) || 0;
+  return annual > 0 ? `₦${annual.toLocaleString()}/yr` : '';
+}
 
 export function AgentProfile() {
   const { id } = useParams<{ id: string }>();
@@ -273,7 +289,7 @@ export function AgentProfile() {
                         <div className="p-3">
                           <p className="font-bold text-textPrimary text-xs truncate mb-1">{listing.title}</p>
                           <p className="text-primary font-black text-sm">
-                            ₦{(listing.price || listing.rentAnnual).toLocaleString()}
+                            {cardPrice(listing)}
                           </p>
                         </div>
                       </div>
