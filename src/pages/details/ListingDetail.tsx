@@ -1180,7 +1180,7 @@ export function ListingDetail() {
 
         {/* Signed-out preview: invite them to sign in or sign up, then bring them back here. */}
         {isPreview && (
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-borderLight z-30 pb-safe-bottom">
+        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto p-4 bg-white border-t border-borderLight z-30 pb-safe-bottom">
           <p className="text-xs text-textSecondary text-center mb-3">
             Sign in or create an account to book, chat with the agent or save this place.
           </p>
@@ -1205,7 +1205,7 @@ export function ListingDetail() {
 
         {/* Bottom CTA. Not in the signed-out preview: a shared link is for looking, not booking. */}
         {!isPreview && (
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-borderLight z-30 pb-safe-bottom">
+        <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto p-4 bg-white border-t border-borderLight z-30 pb-safe-bottom">
           <Button
             fullWidth
             onClick={handleBottomCTA}
