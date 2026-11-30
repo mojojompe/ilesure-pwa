@@ -178,12 +178,7 @@ export default function Services() {
             <section key={cat.id} className="space-y-3">
               {/* Category Header */}
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <img
-                    src={cat.illustration}
-                    alt=""
-                    className="w-6 h-6 object-contain"
-                  />
+                <div className="flex items-center">
                   <h3 className="text-base font-extrabold text-[#3E1F0A]">
                     {cat.label}
                   </h3>
