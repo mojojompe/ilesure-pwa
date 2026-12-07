@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
-import { notificationService } from '../api/notificationService';
 import { pushNotificationService } from '../api/pushNotificationService';
-import { decideAutoEnable, isPushSupported, isStandalone } from '../utils/pushSupport';
+import { decideAutoEnable, isPushOptedOutOnDevice, isPushSupported, isStandalone } from '../utils/pushSupport';
 
 /** Set once the system permission dialog has been opened on this install, so it is not reopened every launch. */
 const ASKED_KEY = 'push-auto-asked';
@@ -30,31 +29,24 @@ const markAsked = (): void => {
  *  - Installed app, never asked: the system permission dialog opens on the user's first tap.
  *    Browsers only allow that dialog from a tap (iOS strictly), and no site can skip it.
  *  - Browser tab: never asked automatically. Notification Settings is the way in.
- *  - Switched off in Notification Settings: left off. Nothing here turns it back on.
+ *  - Switched off in Notification Settings: left off on that device. Nothing here turns it
+ *    back on, and the user's other devices are not affected.
  */
 export function usePushAutoEnable(isAuthenticated: boolean): void {
   useEffect(() => {
     if (!isAuthenticated || !isPushSupported()) return;
 
-    let cancelled = false;
     let removeTapListener: (() => void) | null = null;
 
-    const run = async () => {
-      let optedOut: boolean;
-      try {
-        const settings = await notificationService.getSettings();
-        optedOut = settings.data?.pushOptedOut === true;
-      } catch {
-        // Unknown preference (offline, server error): do nothing now, try again next launch.
-        return;
-      }
-      if (cancelled) return;
+    const run = () => {
+      removeTapListener?.();
+      removeTapListener = null;
 
       const action = decideAutoEnable({
         supported: true,
         standalone: isStandalone(),
         permission: Notification.permission,
-        optedOut,
+        optedOut: isPushOptedOutOnDevice(),
         alreadyAsked: readAsked(),
       });
 
@@ -69,24 +61,19 @@ export function usePushAutoEnable(isAuthenticated: boolean): void {
         markAsked();
         // Called straight from the tap handler: iOS refuses the dialog otherwise.
         void pushNotificationService.requestPermission().then(async (permission) => {
-          if (permission !== 'granted') return;
-          const subscribed = await pushNotificationService.subscribeUserToPush();
-          if (subscribed) {
-            await notificationService.updateSettings({ push: true }).catch(() => {});
-          }
+          if (permission === 'granted') await pushNotificationService.subscribeUserToPush();
         });
       };
       window.addEventListener('pointerup', onFirstTap, { once: true });
       removeTapListener = () => window.removeEventListener('pointerup', onFirstTap);
     };
 
-    void run();
+    run();
     // Installing from a browser tab turns this tab into the app: apply the rules again.
-    const onInstalled = () => void run();
+    const onInstalled = () => run();
     window.addEventListener('appinstalled', onInstalled);
 
     return () => {
-      cancelled = true;
       removeTapListener?.();
       window.removeEventListener('appinstalled', onInstalled);
     };

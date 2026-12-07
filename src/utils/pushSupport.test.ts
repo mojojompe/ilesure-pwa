@@ -27,7 +27,7 @@ describe('decideAutoEnable', () => {
     expect(decideAutoEnable({ ...base, permission: 'granted', standalone: false })).toBe('subscribe');
   });
 
-  it('does nothing once the user has switched push off, even with permission granted', () => {
+  it('does nothing once push was switched off on this device, even with permission granted', () => {
     expect(decideAutoEnable({ ...base, optedOut: true })).toBe('none');
     expect(decideAutoEnable({ ...base, optedOut: true, permission: 'granted' })).toBe('none');
   });

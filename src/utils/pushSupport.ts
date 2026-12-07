@@ -54,13 +54,37 @@ export function subscriptionKeyStatus(
   return 'match';
 }
 
+/** localStorage key recording that push was switched off on THIS device. */
+const DEVICE_OPT_OUT_KEY = 'push-device-opted-out';
+
+/**
+ * Whether the user switched push off on this device. The choice is per device: switching it
+ * off on a phone does not silence the same account's tablet or laptop.
+ */
+export function isPushOptedOutOnDevice(): boolean {
+  try {
+    return localStorage.getItem(DEVICE_OPT_OUT_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setPushOptedOutOnDevice(optedOut: boolean): void {
+  try {
+    if (optedOut) localStorage.setItem(DEVICE_OPT_OUT_KEY, 'true');
+    else localStorage.removeItem(DEVICE_OPT_OUT_KEY);
+  } catch {
+    /* storage unavailable (private mode): the choice lasts for this session only */
+  }
+}
+
 export interface AutoEnableInput {
   /** The browser can do web push. */
   supported: boolean;
   /** Running as an installed app. */
   standalone: boolean;
   permission: NotificationPermission;
-  /** The user switched push off in Notification Settings. */
+  /** The user switched push off on this device in Notification Settings. */
   optedOut: boolean;
   /** The system permission dialog was already opened once on this install. */
   alreadyAsked: boolean;

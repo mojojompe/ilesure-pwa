@@ -8,7 +8,7 @@ import { customAlert } from '../../stores/alertStore';
 import { getApiErrorMessage } from '../../api/client';
 
 import { pushNotificationService } from '../../api/pushNotificationService';
-import { isPushSupported } from '../../utils/pushSupport';
+import { isPushOptedOutOnDevice, isPushSupported, setPushOptedOutOnDevice } from '../../utils/pushSupport';
 
 const NOTIFICATION_SETTINGS = [
   { id: 'bookings', title: 'Booking Updates', description: 'Get notified about booking status changes', hasSwitch: true },
@@ -51,17 +51,16 @@ export function NotificationSettings() {
     const fetchSettings = async () => {
       try {
         const response = await notificationService.getSettings();
-// The switch shows what this device actually does: on only when it holds a push
-        // subscription and the account has not switched push off.
-        const optedOut = response.data?.pushOptedOut === true;
+        // The switch shows what this device actually does: on only when it holds a push
+        // subscription and push has not been switched off here.
         const pushStatus =
-          !optedOut &&
+          !isPushOptedOutOnDevice() &&
           'Notification' in window &&
           Notification.permission === 'granted' &&
           (await pushNotificationService.hasSubscription());
         setPushBlocked('Notification' in window && Notification.permission === 'denied');
 
-                setSettings(prev => ({ ...prev, ...(response.data || {}), push: pushStatus }));
+        setSettings(prev => ({ ...prev, ...(response.data || {}), push: pushStatus }));
       } catch (error: any) {
         customAlert(getApiErrorMessage(error, 'Failed to load settings'), 'Error', 'error');
       } finally {
@@ -100,8 +99,12 @@ export function NotificationSettings() {
           console.warn('Failed to unsubscribe from push');
         }
       }
-      // Remembered on the account so the app never switches push back on by itself.
-      changes.pushOptedOut = !newValue;
+      // Push is a per-device choice: remembered on this device so the app never switches it
+      // back on by itself, and other devices on the same account keep their own setting.
+      // Nothing is saved to the account for it.
+      setPushOptedOutOnDevice(!newValue);
+      setSettings({ ...settings, push: newValue });
+      return;
     }
 
     const previous = settings;
