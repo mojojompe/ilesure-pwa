@@ -1,22 +1,10 @@
 import { apiClient } from './client';
+import { subscriptionKeyStatus, urlBase64ToUint8Array } from '../utils/pushSupport';
+
+/** How long to wait for the service worker before giving up on this launch. */
+const SW_READY_TIMEOUT_MS = 10000;
 
 export const pushNotificationService = {
-  // Convert base64 url-safe VAPID key to a Uint8Array
-  urlBase64ToUint8Array(base64String: string) {
-    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-    const base64 = (base64String + padding)
-      .replace(/\-/g, '+')
-      .replace(/_/g, '/');
-
-    const rawData = window.atob(base64);
-    const outputArray = new Uint8Array(rawData.length);
-
-    for (let i = 0; i < rawData.length; ++i) {
-      outputArray[i] = rawData.charCodeAt(i);
-    }
-    return outputArray;
-  },
-
   /**
    * Request notification permission from the browser/OS
    */
@@ -34,22 +22,27 @@ export const pushNotificationService = {
   },
 
   /**
-   * Retrieve the server's public VAPID key
+   * The server's public VAPID key, or null when it cannot be fetched right now.
+   *
+   * There is deliberately no built-in fallback key: a subscription made with a key that does
+   * not match the server's private key is accepted everywhere and then never receives a
+   * push. Failing here means "try again on the next launch".
    */
-  async getVapidPublicKey(): Promise<string> {
+  async getVapidPublicKey(): Promise<string | null> {
     try {
-      const res = await apiClient.get<{ success: boolean; data: { publicKey: string } }>('/notifications/vapid-public-key');
-      if (res.data?.data?.publicKey) {
-        return res.data.data.publicKey;
-      }
+      const res = await apiClient.get<{ success: boolean; data: { publicKey: string | null } }>(
+        '/notifications/vapid-public-key'
+      );
+      return res.data?.data?.publicKey || null;
     } catch (err) {
-      console.warn('[Push] Could not fetch VAPID key from backend, using fallback:', err);
+      console.warn('[Push] Could not fetch the VAPID key:', err);
+      return null;
     }
-    return import.meta.env.VITE_VAPID_PUBLIC_KEY || 'BCnW17-pLmhx35RPgU2KoXap1x0ZiPsqzRObks0wG6HTNRVNn7c4eTg-I5dlEkpLUXHHdKDr-sLopd0z0HWgnoY';
   },
 
   /**
-   * Subscribe user to web push and register the endpoint with the backend
+   * Subscribe user to web push and register the endpoint with the backend.
+   * Safe to call on every launch: it reuses a good subscription and replaces a bad one.
    */
   async subscribeUserToPush(): Promise<boolean> {
     try {
@@ -57,9 +50,9 @@ export const pushNotificationService = {
         return false;
       }
 
-      // Add a 4s timeout race so registration.ready never hangs indefinitely
+      // Race against a timeout so registration.ready never hangs indefinitely.
       const readyPromise = navigator.serviceWorker.ready;
-      const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000));
+      const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), SW_READY_TIMEOUT_MS));
       const registration = await Promise.race([readyPromise, timeoutPromise]);
 
       if (!registration) {
@@ -68,9 +61,22 @@ export const pushNotificationService = {
       }
 
       const vapidKey = await this.getVapidPublicKey();
-      const applicationServerKey = this.urlBase64ToUint8Array(vapidKey);
+      if (!vapidKey) return false;
+      const applicationServerKey = urlBase64ToUint8Array(vapidKey);
 
       let subscription = await registration.pushManager.getSubscription();
+
+      // A subscription made with another key (an old fallback, or a rotated server key) can
+      // never be delivered to. Drop it here and on the server, then make a fresh one.
+      if (
+        subscription &&
+        subscriptionKeyStatus(subscription.options?.applicationServerKey, applicationServerKey) === 'mismatch'
+      ) {
+        const staleEndpoint = subscription.endpoint;
+        await subscription.unsubscribe().catch(() => {});
+        await apiClient.post('/notifications/unsubscribe', { endpoint: staleEndpoint }).catch(() => {});
+        subscription = null;
+      }
 
       if (subscription) {
         try {
@@ -78,28 +84,38 @@ export const pushNotificationService = {
           await apiClient.post('/notifications/subscribe', subscription);
           return true;
         } catch {
-          // Subscription might be stale or from another VAPID key; unsubscribe to renew
+          // The server refused it; renew.
           try {
             await subscription.unsubscribe();
-            subscription = null;
           } catch {
             // ignore
           }
+          subscription = null;
         }
       }
 
-      if (!subscription) {
-        subscription = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey,
-        });
-      }
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: applicationServerKey as BufferSource,
+      });
 
       // Send the subscription to the backend
       await apiClient.post('/notifications/subscribe', subscription);
       return true;
     } catch (error) {
       console.error('Failed to subscribe to push notifications:', error);
+      return false;
+    }
+  },
+
+  /** Whether this device currently holds a push subscription. */
+  async hasSubscription(): Promise<boolean> {
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+      const registration = await navigator.serviceWorker.getRegistration();
+      const subscription = registration ? await registration.pushManager.getSubscription() : null;
+      return !!subscription;
+    } catch {
       return false;
     }
   },

@@ -267,7 +267,7 @@ import { socketService } from "./api/socketService";
 import { useAuthStore } from "./stores/authStore";
 import { useUnreadStore } from "./stores/unreadStore";
 import { authService } from "./api/authService";
-import { pushNotificationService } from "./api/pushNotificationService";
+import { usePushAutoEnable } from "./hooks/usePushAutoEnable";
 
 const NotFound = () => <div className="p-4 text-center">404 - Not Found</div>;
 
@@ -356,21 +356,8 @@ export default function App() {
     else nav.clearAppBadge?.().catch(() => {});
   }, [unreadTotal]);
 
-  // Keep this device's push subscription in sync with the server once the user has allowed
-  // notifications (the banner and Notification Settings ask). Never prompt from here: asking
-  // with no tap from the user is blocked or auto-denied by browsers, and burns the one ask.
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    const syncPush = () => {
-      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-      pushNotificationService.subscribeUserToPush().catch(() => {});
-    };
-    syncPush();
-
-    const onAppInstalled = () => syncPush();
-    window.addEventListener("appinstalled", onAppInstalled);
-    return () => window.removeEventListener("appinstalled", onAppInstalled);
-  }, [isAuthenticated]);
+  // Push is on by default in the installed app; see usePushAutoEnable for the rules.
+  usePushAutoEnable(isAuthenticated);
 
   // Send a constant ping to the backend to keep the Render free plan active
   useEffect(() => {

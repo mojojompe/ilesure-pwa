@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Cancel01Icon, Download04Icon } from '@hugeicons/react';
 import { Button } from '../ui/Button';
 import { customAlert } from '../../stores/alertStore';
+import { isStandalone } from '../../utils/pushSupport';
 
 export function PWAInstallModal() {
   const [show, setShow] = useState(false);
@@ -12,8 +13,7 @@ export function PWAInstallModal() {
 
   useEffect(() => {
     // Check if already installed / running in standalone mode
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
-    if (isStandalone) {
+    if (isStandalone()) {
       return;
     }
 
