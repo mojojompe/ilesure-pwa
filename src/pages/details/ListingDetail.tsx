@@ -43,6 +43,7 @@ import { InquiryModal } from "../../components/common/InquiryModal";
 import { customAlert } from "../../stores/alertStore";
 import { getApiErrorMessage } from "../../api/apiError";
 import { labelFor } from "../../constants/listingVocabulary";
+import { unitsLabel, unitsOf } from "../../utils/listingUnits";
 import { getListingShortletTiers } from "../../utils/shortlet";
 
 type TabId = "overview" | "amenities" | "location" | "details" | "inquiries";
@@ -673,6 +674,9 @@ export function ListingDetail() {
               {listing.genderRestriction && (
                 <Tag label={labelFor(listing.genderRestriction)} />
               )}
+              {unitsLabel(listing) && (
+                <Tag label={unitsLabel(listing) as string} variant="brown" />
+              )}
             </div>
 
             {/* Tab Navigation */}
@@ -811,7 +815,7 @@ export function ListingDetail() {
                   <h3 className="text-sm font-bold text-textPrimary mb-3">
                     Quick Info
                   </h3>
-                  <div className="grid grid-cols-3 gap-3 mb-6">
+                  <div className={`grid gap-3 mb-6 ${unitsOf(listing).total > 1 ? "grid-cols-2" : "grid-cols-3"}`}>
                     <div className="bg-surface border border-borderLight rounded-xl p-3 flex flex-col items-center justify-center text-center">
                       <Building03Icon size={20} className="text-primary mb-1" />
                       <span className="text-[10px] text-textSecondary mb-0.5">
@@ -842,6 +846,17 @@ export function ListingDetail() {
                         {labelFor(listing.distanceBucket) || "N/A"}
                       </span>
                     </div>
+                    {unitsOf(listing).total > 1 && (
+                      <div className="bg-surface border border-borderLight rounded-xl p-3 flex flex-col items-center justify-center text-center">
+                        <CheckmarkBadge01Icon size={20} className="text-primary mb-1" />
+                        <span className="text-[10px] text-textSecondary mb-0.5">
+                          Units Available
+                        </span>
+                        <span className="text-xs font-bold text-textPrimary truncate w-full">
+                          {unitsOf(listing).available} of {unitsOf(listing).total}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </motion.div>
               )}
