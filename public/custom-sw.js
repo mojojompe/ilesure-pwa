@@ -25,6 +25,12 @@ self.addEventListener('push', function (event) {
       },
     };
 
+    // Optional large picture (the listing photo on a new-listing alert). Shown on Android and
+    // Windows; devices that cannot show one, such as iPhone, ignore it. https only.
+    if (typeof payload.image === 'string' && /^https:\/\//i.test(payload.image)) {
+      options.image = payload.image;
+    }
+
     event.waitUntil(self.registration.showNotification(title, options));
   }
 });
