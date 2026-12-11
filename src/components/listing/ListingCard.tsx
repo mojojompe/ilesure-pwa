@@ -11,6 +11,7 @@ import {
 import { Tag } from "../ui/Tag";
 import { AmenityRow } from "../ui/AmenityIcon";
 import { labelFor } from "../../constants/listingVocabulary";
+import { unitsLabel } from "../../utils/listingUnits";
 import {
   getListingShortletTiers,
   formatShortletTier,
@@ -149,6 +150,13 @@ export function ListingCard({
               />
             )}
           </div>
+          {unitsLabel(listing) && (
+            <Tag
+              label={unitsLabel(listing) as string}
+              variant="outline"
+              className="bg-white/80 backdrop-blur-md !border-white text-primary font-bold shadow-sm"
+            />
+          )}
           {listing.genderRestriction && listing.genderRestriction !== "any" && (
             <Tag
               label={
