@@ -265,8 +265,9 @@ import { CallProvider } from "./contexts/CallContext";
 import { CallOverlay } from "./components/call/CallOverlay";
 import { socketService } from "./api/socketService";
 import { useAuthStore } from "./stores/authStore";
+import { useUnreadStore } from "./stores/unreadStore";
 import { authService } from "./api/authService";
-import { pushNotificationService } from "./api/pushNotificationService";
+import { usePushAutoEnable } from "./hooks/usePushAutoEnable";
 
 const NotFound = () => <div className="p-4 text-center">404 - Not Found</div>;
 
@@ -318,21 +319,45 @@ export default function App() {
     };
   }, [isAuthenticated]);
 
-  // Keep this device's push subscription in sync with the server once the user has allowed
-  // notifications (the banner and Notification Settings ask). Never prompt from here: asking
-  // with no tap from the user is blocked or auto-denied by browsers, and burns the one ask.
+  // Keep the unread counts behind the tab-bar badges current for the whole session: on sign-in,
+  // when a notification or message arrives, and when the app comes back to the foreground.
   useEffect(() => {
-    if (!isAuthenticated) return;
-    const syncPush = () => {
-      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-      pushNotificationService.subscribeUserToPush().catch(() => {});
-    };
-    syncPush();
+    if (!isAuthenticated) {
+      useUnreadStore.getState().clear();
+      return;
+    }
+    const refresh = () => void useUnreadStore.getState().refresh({ force: true });
+    refresh();
 
-    const onAppInstalled = () => syncPush();
-    window.addEventListener("appinstalled", onAppInstalled);
-    return () => window.removeEventListener("appinstalled", onAppInstalled);
+    const offNotification = socketService.onNewNotification(refresh);
+    const offMessage = socketService.onNewMessage(refresh);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", refresh);
+
+    return () => {
+      offNotification();
+      offMessage();
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", refresh);
+    };
   }, [isAuthenticated]);
+
+  // Mirror the unread total on the installed app's home-screen icon where the device supports it.
+  const unreadTotal = useUnreadStore((s) => s.notifications + s.chats);
+  useEffect(() => {
+    const nav = navigator as Navigator & {
+      setAppBadge?: (count?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
+    if (unreadTotal > 0) nav.setAppBadge?.(unreadTotal).catch(() => {});
+    else nav.clearAppBadge?.().catch(() => {});
+  }, [unreadTotal]);
+
+  // Push is on by default in the installed app; see usePushAutoEnable for the rules.
+  usePushAutoEnable(isAuthenticated);
 
   // Send a constant ping to the backend to keep the Render free plan active
   useEffect(() => {

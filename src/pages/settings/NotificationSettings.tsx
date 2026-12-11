@@ -8,6 +8,7 @@ import { customAlert } from '../../stores/alertStore';
 import { getApiErrorMessage } from '../../api/client';
 
 import { pushNotificationService } from '../../api/pushNotificationService';
+import { isPushOptedOutOnDevice, isPushSupported, setPushOptedOutOnDevice } from '../../utils/pushSupport';
 
 const NOTIFICATION_SETTINGS = [
   { id: 'bookings', title: 'Booking Updates', description: 'Get notified about booking status changes', hasSwitch: true },
@@ -30,29 +31,35 @@ const DEFAULTS: Record<string, boolean> = {
   matches: true,
   security: true,
   reminders: true,
+  // Shown only until the real state loads; the switch then reflects this device's subscription.
   push: false,
   email: true,
 };
+
+/** The categories "Reset to Default" restores. Delivery methods are left as the user set them. */
+const CATEGORY_IDS = NOTIFICATION_SETTINGS.map((item) => item.id);
 
 export function NotificationSettings() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<Record<string, boolean>>(DEFAULTS);
+  /** Notifications are blocked for this app in the phone or browser settings. */
+  const [pushBlocked, setPushBlocked] = useState(false);
+  const pushSupported = isPushSupported();
 
   useEffect(() => {
     const fetchSettings = async () => {
       try {
         const response = await notificationService.getSettings();
-        // Also check actual push permission status to sync the UI
-        let pushStatus = response.data?.push || false;
-        if ('Notification' in window && Notification.permission === 'granted') {
-           const reg = await navigator.serviceWorker.getRegistration();
-           const sub = reg ? await reg.pushManager.getSubscription() : null;
-           pushStatus = !!sub;
-        } else {
-           pushStatus = false;
-        }
-        
+        // The switch shows what this device actually does: on only when it holds a push
+        // subscription and push has not been switched off here.
+        const pushStatus =
+          !isPushOptedOutOnDevice() &&
+          'Notification' in window &&
+          Notification.permission === 'granted' &&
+          (await pushNotificationService.hasSubscription());
+        setPushBlocked('Notification' in window && Notification.permission === 'denied');
+
         setSettings(prev => ({ ...prev, ...(response.data || {}), push: pushStatus }));
       } catch (error: any) {
         customAlert(getApiErrorMessage(error, 'Failed to load settings'), 'Error', 'error');
@@ -64,42 +71,64 @@ export function NotificationSettings() {
   }, []);
 
   const toggleSetting = async (id: string) => {
-    let newValue = !settings[id];
-    
-    // Handle Push Notifications specifically
+    const newValue = !settings[id];
+    const changes: Record<string, boolean> = { [id]: newValue };
+
+    // Push is a device permission plus a subscription, not only a saved preference.
     if (id === 'push') {
       if (newValue) {
         const permission = await pushNotificationService.requestPermission();
-        if (permission === 'granted') {
-          const success = await pushNotificationService.subscribeUserToPush();
-          if (!success) {
-            customAlert('Failed to subscribe to push notifications.', 'Error', 'error');
-            return;
-          }
-        } else {
-          customAlert('Push notifications were denied. Please enable them in your browser settings.', 'Permission Denied', 'warning');
-          return; // Don't update state
+        if (permission !== 'granted') {
+          setPushBlocked(permission === 'denied');
+          customAlert(
+            'Notifications are blocked for iléSure on this device. Allow them in your phone or browser settings, then switch this on again.',
+            'Notifications blocked',
+            'warning'
+          );
+          return;
+        }
+        setPushBlocked(false);
+        const success = await pushNotificationService.subscribeUserToPush();
+        if (!success) {
+          customAlert('We could not turn on push notifications. Check your connection and try again.', 'Error', 'error');
+          return;
         }
       } else {
         const success = await pushNotificationService.unsubscribeUserFromPush();
         if (!success) {
-           console.warn('Failed to unsubscribe from push');
+          console.warn('Failed to unsubscribe from push');
         }
       }
+      // Push is a per-device choice: remembered on this device so the app never switches it
+      // back on by itself, and other devices on the same account keep their own setting.
+      // Nothing is saved to the account for it.
+      setPushOptedOutOnDevice(!newValue);
+      setSettings({ ...settings, push: newValue });
+      return;
     }
 
-    const updated = { ...settings, [id]: newValue };
-    setSettings(updated);
+    const previous = settings;
+    setSettings({ ...settings, [id]: newValue });
     try {
-      await notificationService.updateSettings(updated);
+      // Send only what changed: the server merges per key.
+      await notificationService.updateSettings(changes);
     } catch (error: any) {
-      setSettings(settings); // Revert on failure
+      setSettings(previous); // Revert on failure
       customAlert('Failed to update setting', 'Error', 'error');
     }
   };
 
-  const handleReset = () => {
-    setSettings(DEFAULTS);
+  const handleReset = async () => {
+    const changes: Record<string, boolean> = {};
+    for (const id of CATEGORY_IDS) changes[id] = DEFAULTS[id];
+    const previous = settings;
+    setSettings({ ...settings, ...changes });
+    try {
+      await notificationService.updateSettings(changes);
+    } catch (error: any) {
+      setSettings(previous);
+      customAlert('Failed to reset settings', 'Error', 'error');
+    }
   };
 
   if (loading) {
@@ -137,8 +166,11 @@ export function NotificationSettings() {
                 </div>
                 {item.hasSwitch && (
                   <button 
+                    role="switch"
+                    aria-checked={!!settings[item.id]}
+                    aria-label={item.title}
                     className={clsx(
-                      "w-12 h-6 rounded-full flex items-center p-0.5 transition-colors duration-300",
+                      "w-12 h-6 rounded-full flex items-center p-0.5 transition-colors duration-300 shrink-0",
                       settings[item.id] ? "bg-accent" : "bg-border"
                     )}
                     onClick={() => toggleSetting(item.id)}
@@ -167,12 +199,22 @@ export function NotificationSettings() {
               >
                 <div className="flex-1 mr-4">
                   <h4 className="text-[15px] font-semibold text-textPrimary mb-0.5">{item.title}</h4>
-                  <p className="text-sm text-textSecondary leading-snug">{item.description}</p>
+                  <p className="text-sm text-textSecondary leading-snug">
+                    {item.id === 'push' && !pushSupported
+                      ? 'This browser cannot receive push notifications. Install the app to your home screen to get them.'
+                      : item.id === 'push' && pushBlocked
+                        ? 'Blocked for iléSure on this device. Allow notifications in your phone or browser settings, then switch this on.'
+                        : item.description}
+                  </p>
                 </div>
                 {item.hasSwitch && (
                   <button 
+                    role="switch"
+                    aria-checked={!!settings[item.id]}
+                    aria-label={item.title}
+                    disabled={item.id === 'push' && !pushSupported}
                     className={clsx(
-                      "w-12 h-6 rounded-full flex items-center p-0.5 transition-colors duration-300",
+                      "w-12 h-6 rounded-full flex items-center p-0.5 transition-colors duration-300 shrink-0 disabled:opacity-50",
                       settings[item.id] ? "bg-accent" : "bg-border"
                     )}
                     onClick={() => toggleSetting(item.id)}

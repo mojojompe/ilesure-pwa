@@ -80,6 +80,12 @@ export default defineConfig(({ command }) => ({
         importScripts: ['/custom-sw.js'],
         runtimeCaching: [
           {
+            // Never serve these from cache: a stale push key or stale push preference makes
+            // the app subscribe with the wrong key or ignore an opt-out. First match wins.
+            urlPattern: /^https:\/\/api\.ilesure\.com\/api\/v1\/notifications\/(vapid-public-key|settings)(\?.*)?$/i,
+            handler: 'NetworkOnly',
+          },
+          {
             urlPattern: /^https:\/\/api\.ilesure\.com\/api\/v1\/.*/i,
             handler: 'NetworkFirst',
             options: {

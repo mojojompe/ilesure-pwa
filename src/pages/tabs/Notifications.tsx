@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { Cancel01Icon, Home01Icon, UserMultipleIcon, CheckmarkBadge01Icon, Alert02Icon, InformationCircleIcon, UserCheck01Icon, Book01Icon, Time02Icon, CreditCardIcon, CancelCircleIcon, SecurityCheckIcon, Comment01Icon } from '@hugeicons/react';
 import { notificationService } from '../../api/notificationService';
 import { socketService } from '../../api/socketService';
+import { useUnreadStore } from '../../stores/unreadStore';
 
 const TYPE_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
   // Matches
@@ -58,6 +59,10 @@ export function Notifications() {
       const response = await notificationService.getNotifications();
       if (response.success && response.data) {
         setNotifications(response.data.notifications || []);
+        // The server's count covers every unread notification, not only this page of 20.
+        if (typeof response.data.unreadCount === 'number') {
+          useUnreadStore.getState().setNotifications(response.data.unreadCount);
+        }
       }
     } catch (error) {
       console.error('Failed to fetch notifications', error);
@@ -102,6 +107,7 @@ export function Notifications() {
     if (!notif.readAt && notif.id !== 'system-bank-account-req') {
       try {
         await notificationService.markAsRead(notif.id || notif._id);
+        if (!notif.read) useUnreadStore.getState().adjustNotifications(-1);
         setNotifications(prev =>
           prev.map(n => (n.id || n._id) === (notif.id || notif._id) ? { ...n, readAt: new Date().toISOString() } : n)
         );
@@ -133,6 +139,7 @@ export function Notifications() {
   const handleMarkAllRead = async () => {
     try {
       await notificationService.markAllAsRead();
+      useUnreadStore.getState().setNotifications(0);
       setNotifications(prev =>
         prev.map(n => ({ ...n, readAt: n.readAt || new Date().toISOString() }))
       );
@@ -145,15 +152,23 @@ export function Notifications() {
     e.stopPropagation();
     try {
       await notificationService.deleteNotification(notifId);
+      const removed = notifications.find(n => (n.id || n._id) === notifId);
+      if (removed && !removed.readAt && !removed.read) {
+        useUnreadStore.getState().adjustNotifications(-1);
+      }
       setNotifications(prev => prev.filter(n => (n.id || n._id) !== notifId));
     } catch (error) {
       console.error('Failed to delete notification', error);
     }
   };
 
-  const unreadCount = useMemo(() => {
+  const loadedUnread = useMemo(() => {
     return notifications.filter(n => !n.readAt && !n.read).length;
   }, [notifications]);
+  // The server total can exceed what is loaded here (20 per page); a just-arrived item can
+  // be on screen before the server count catches up. Show whichever is larger.
+  const serverUnread = useUnreadStore((s) => s.notifications);
+  const unreadCount = Math.max(loadedUnread, serverUnread);
 
   // Animation variants
   const containerVariants = {
@@ -186,7 +201,7 @@ export function Notifications() {
               <h1 className="text-[28px] font-black text-textPrimary tracking-tight">Notifications</h1>
               {unreadCount > 0 && (
                 <div className="bg-accent rounded-full px-2 py-0.5 flex items-center justify-center">
-                  <span className="text-primary text-xs font-extrabold">{unreadCount}</span>
+                  <span className="text-off-white text-xs font-extrabold">{unreadCount > 99 ? '99+' : unreadCount}</span>
                 </div>
               )}
             </div>
