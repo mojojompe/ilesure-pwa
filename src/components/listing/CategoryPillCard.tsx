@@ -69,7 +69,7 @@ export const CATEGORIES: CategoryItem[] = [
   {
     id: "services",
     label: "Services",
-    icon: Wrench01Icon,
+    image: "/images/categories/category_services.png",
     palette: {
       bg: "#F5F1EB",
       border: "#D8C6B6",
@@ -114,13 +114,7 @@ export function CategoryPillCard({
           backgroundColor: category.palette.bg,
         }}
       >
-        {CategoryIcon ? (
-          <CategoryIcon
-            size={58}
-            aria-hidden="true"
-            className="text-[#6B4F3A] transition-transform duration-300 group-hover:scale-105"
-          />
-        ) : category.image ? (
+        {category.image ? (
           <img
             src={category.image}
             alt={category.label}
@@ -129,6 +123,12 @@ export function CategoryPillCard({
             onError={(e) => {
               e.currentTarget.src = "/images/categories/category_apartment.png";
             }}
+          />
+        ) : CategoryIcon ? (
+          <CategoryIcon
+            size={58}
+            aria-hidden="true"
+            className="text-[#6B4F3A] transition-transform duration-300 group-hover:scale-105"
           />
         ) : null}
 

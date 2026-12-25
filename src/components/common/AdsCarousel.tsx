@@ -41,6 +41,7 @@ export const AdsCarousel: React.FC = () => {
   const [ads, setAds] = useState<Ad[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  const viewedAdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const fetchAds = async () => {
@@ -85,13 +86,39 @@ export const AdsCarousel: React.FC = () => {
     return () => clearInterval(interval);
   }, [carouselItems.length]);
 
+  useEffect(() => {
+    if (!containerRef.current || typeof IntersectionObserver === "undefined")
+      return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting || entry.intersectionRatio < 0.5) return;
+          const adId = (entry.target as HTMLElement).dataset.adId;
+          if (!adId || viewedAdsRef.current.has(adId)) return;
+          viewedAdsRef.current.add(adId);
+          adService.recordView(adId);
+        });
+      },
+      { root: containerRef.current, threshold: 0.5 },
+    );
+
+    const slides =
+      containerRef.current.querySelectorAll<HTMLElement>("[data-ad-id]");
+    slides.forEach((slide) => observer.observe(slide));
+    return () => observer.disconnect();
+  }, [ads]);
+
   const handleScroll = () => {
     if (containerRef.current) {
       const scrollLeft = containerRef.current.scrollLeft;
       const childWidth =
         (containerRef.current.children[0] as HTMLElement)?.offsetWidth || 1;
       const newIndex = Math.round(scrollLeft / childWidth);
-      if (newIndex !== currentIndex) setCurrentIndex(newIndex);
+      if (newIndex !== currentIndex) {
+        setCurrentIndex(newIndex);
+        const item = carouselItems[newIndex];
+      }
     }
   };
 
@@ -129,19 +156,40 @@ export const AdsCarousel: React.FC = () => {
             );
           }
 
+          const isVideo =
+            item.mediaType === "video" ||
+            (typeof item.videoUrl === "string" && item.videoUrl.length > 0) ||
+            (typeof item.imageUrl === "string" &&
+              item.imageUrl.match(/\.(mp4|webm|mov|ogg)($|\?)/i));
+
           return (
             <a
               key={item.id}
               href={item.link}
+              data-ad-id={item.id}
               target="_blank"
               rel="noreferrer"
-              className="snap-center shrink-0 w-[85vw] max-w-[320px] h-[150px] rounded-[24px] overflow-hidden shadow-clay-sm block relative group active:scale-[0.98] transition-transform"
+              onClick={() => {
+                if (item.id) adService.recordClick(item.id);
+              }}
+              className="snap-center shrink-0 w-[85vw] max-w-[320px] h-[150px] rounded-[24px] overflow-hidden shadow-clay-sm block relative group active:scale-[0.98] transition-transform bg-black/5"
             >
-              <img
-                src={item.imageUrl}
-                alt="Ad"
-                className="w-full h-full object-cover"
-              />
+              {isVideo ? (
+                <video
+                  src={item.videoUrl || item.imageUrl}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <img
+                  src={item.imageUrl}
+                  alt="Ad"
+                  className="w-full h-full object-cover"
+                />
+              )}
             </a>
           );
         })}

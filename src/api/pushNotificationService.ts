@@ -1,5 +1,5 @@
 import { apiClient } from './client';
-import { subscriptionKeyStatus, urlBase64ToUint8Array } from '../utils/pushSupport';
+import { setPushOptedOutOnDevice, subscriptionKeyStatus, urlBase64ToUint8Array } from '../utils/pushSupport';
 
 /** How long to wait for the service worker before giving up on this launch. */
 const SW_READY_TIMEOUT_MS = 10000;
@@ -82,6 +82,8 @@ export const pushNotificationService = {
         try {
           // Sync existing subscription with backend
           await apiClient.post('/notifications/subscribe', subscription);
+          // Subscribed on purpose (e.g. the Discover banner): this device is no longer switched off.
+          setPushOptedOutOnDevice(false);
           return true;
         } catch {
           // The server refused it; renew.
@@ -101,6 +103,8 @@ export const pushNotificationService = {
 
       // Send the subscription to the backend
       await apiClient.post('/notifications/subscribe', subscription);
+      // Subscribed on purpose (e.g. the Discover banner): this device is no longer switched off.
+      setPushOptedOutOnDevice(false);
       return true;
     } catch (error) {
       console.error('Failed to subscribe to push notifications:', error);
@@ -118,6 +122,11 @@ export const pushNotificationService = {
     } catch {
       return false;
     }
+  },
+
+  /** Same as hasSubscription; the name the Discover opt-in banner uses. */
+  async hasActiveSubscription(): Promise<boolean> {
+    return pushNotificationService.hasSubscription();
   },
 
   /**
